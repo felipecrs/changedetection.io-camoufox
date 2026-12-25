@@ -8,7 +8,7 @@ services:
     volumes:
       - ./datastore:/datastore
     environment:
-      - CAMOUFOX_HEADLESS=true
-      - CAMOUFOX_HUMANIZE=false
-      - CAMOUFOX_GEOIP=false
+      - CAMOUCAT_HEADLESS=true
+      - CAMOUCAT_HUMANIZE=false
+      - CAMOUCAT_GEOIP=false
       - PLAYWRIGHT_SERVICE_WORKERS=block

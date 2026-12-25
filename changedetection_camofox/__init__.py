@@ -1,3 +1,3 @@
-"""changedetection.io Camoufox fetcher plugin."""
+"""changedetection.io Camoucat fetcher plugin."""
 
 __version__ = "0.1.0"

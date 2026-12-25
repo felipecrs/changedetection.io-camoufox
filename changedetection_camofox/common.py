@@ -12,7 +12,13 @@ def env_bool(name: str, default: bool = False) -> bool:
     return raw.strip().lower() not in {"", "0", "false", "no", "off"}
 
 
-def env_headless(name: str = "CAMOUFOX_HEADLESS") -> bool | str:
+def camoucat_env(setting: str) -> str:
+    """The variable to read for a setting: CAMOUCAT_*, else its old CAMOUFOX_* name."""
+    new = f"CAMOUCAT_{setting}"
+    return new if new in os.environ else f"CAMOUFOX_{setting}"
+
+
+def env_headless(name: str) -> bool | str:
     raw = os.getenv(name, "true").strip().lower()
     if raw == "virtual":
         return "virtual"
@@ -65,21 +71,23 @@ def merge_proxy(base: dict[str, str] | None, override_url: str | None) -> dict[s
     return proxy
 
 
-def camoufox_launch_kwargs(proxy: dict[str, str] | None = None) -> dict[str, Any]:
+def camoucat_launch_kwargs(proxy: dict[str, str] | None = None) -> dict[str, Any]:
     kwargs: dict[str, Any] = {
-        "headless": env_headless(),
-        "humanize": env_number_or_bool("CAMOUFOX_HUMANIZE", False),
-        # always passed: left out, camoufox 0.5 looks up the IP of any proxy on its own
-        "geoip": env_bool("CAMOUFOX_GEOIP", False),
+        "headless": env_headless(camoucat_env("HEADLESS")),
+        "humanize": env_number_or_bool(camoucat_env("HUMANIZE"), False),
+        # always passed: left out, camoucat looks up the IP of any proxy on its own
+        "geoip": env_bool(camoucat_env("GEOIP"), False),
     }
     if proxy:
         kwargs["proxy"] = proxy
-    if env_bool("CAMOUFOX_BLOCK_IMAGES", False):
+    if env_bool(camoucat_env("BLOCK_IMAGES"), False):
         kwargs["block_images"] = True
-    if os.getenv("CAMOUFOX_OS"):
-        values = [v.strip() for v in os.getenv("CAMOUFOX_OS", "").split(",") if v.strip()]
+    if os.getenv(camoucat_env("OS")):
+        values = [v.strip() for v in os.getenv(camoucat_env("OS"), "").split(",") if v.strip()]
         kwargs["os"] = values[0] if len(values) == 1 else values
-    executable = os.getenv("CAMOUFOX_EXECUTABLE") or os.getenv("CAMOUFOX_EXECUTABLE_PATH")
+    executable = os.getenv(camoucat_env("EXECUTABLE")) or os.getenv(
+        camoucat_env("EXECUTABLE_PATH")
+    )
     if executable:
         kwargs["executable_path"] = executable
     return kwargs

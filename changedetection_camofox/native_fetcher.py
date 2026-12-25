@@ -8,7 +8,7 @@ import os
 from loguru import logger
 from changedetectionio.pluggy_interface import hookimpl
 
-from .common import camoufox_launch_kwargs, merge_proxy
+from .common import camoucat_launch_kwargs, merge_proxy
 
 
 @hookimpl
@@ -31,7 +31,7 @@ def register_content_fetcher():
     from changedetectionio.content_fetchers.playwright import capture_full_page_async
 
     class fetcher(Fetcher):
-        fetcher_description = "Camoufox - stealth Firefox (plugin)"
+        fetcher_description = "Camoucat - stealth Firefox (plugin)"
         supports_browser_steps = True
         supports_screenshots = True
         supports_xpath_element_data = True
@@ -42,7 +42,7 @@ def register_content_fetcher():
             super().__init__(**kwargs)
             if custom_browser_connection_url:
                 logger.warning(
-                    "Camoufox fetcher ignores custom_browser_connection_url; it launches Camoufox directly."
+                    "Camoucat fetcher ignores custom_browser_connection_url; it launches Camoucat directly."
                 )
             self.proxy = merge_proxy(None, proxy_override)
             self._playwright = None
@@ -54,18 +54,18 @@ def register_content_fetcher():
             return {
                 "group": "plugin",
                 "filename": "favicon.ico",
-                "alt": "Using Camoufox",
-                "title": "Camoufox — stealth Firefox",
+                "alt": "Using Camoucat",
+                "title": "Camoucat — stealth Firefox",
             }
 
         async def _launch_browser(self):
-            from camoufox.async_api import AsyncNewBrowser
+            from camoucat.async_api import AsyncNewBrowser
             from playwright.async_api import async_playwright
 
             self._playwright = await async_playwright().start()
             self._browser = await AsyncNewBrowser(
                 self._playwright,
-                **camoufox_launch_kwargs(proxy=self.proxy),
+                **camoucat_launch_kwargs(proxy=self.proxy),
             )
             return self._browser
 
@@ -128,7 +128,7 @@ def register_content_fetcher():
                     bypass_csp=True,
                     extra_http_headers=request_headers,
                     ignore_https_errors=True,
-                    # camoufox 0.5 opens pages without a viewport, changedetection's screenshots need one
+                    # camoucat opens pages without a viewport, changedetection's screenshots need one
                     no_viewport=False,
                     service_workers=os.getenv("PLAYWRIGHT_SERVICE_WORKERS", "allow"),
                     user_agent=manage_user_agent(headers=request_headers),
@@ -137,7 +137,7 @@ def register_content_fetcher():
                 self.page.on(
                     "console",
                     lambda msg: logger.debug(
-                        f"Camoufox console: {url} {msg.type}: {msg.text} {msg.args}"
+                        f"Camoucat console: {url} {msg.type}: {msg.text} {msg.args}"
                     ),
                 )
 
@@ -158,7 +158,7 @@ def register_content_fetcher():
                             value=self.webdriver_js_execute_code, selector=None
                         )
                 except Exception as e:
-                    logger.debug(f"Camoufox > Error executing custom JS: {e}")
+                    logger.debug(f"Camoucat > Error executing custom JS: {e}")
                     raise PageUnloadable(url=url, status_code=None, message=str(e))
 
                 extra_wait = int(os.getenv("WEBDRIVER_DELAY_BEFORE_CONTENT_READY", 5)) + int(
@@ -175,7 +175,7 @@ def register_content_fetcher():
                     try:
                         self.favicon_blob = await self.page.evaluate(FAVICON_FETCHER_JS)
                     except Exception as e:
-                        logger.debug(f"Camoufox > Error fetching favicon: {e}; continuing")
+                        logger.debug(f"Camoucat > Error fetching favicon: {e}; continuing")
 
                 if self.status_code != 200 and not ignore_status_codes:
                     screenshot = await capture_full_page_async(
@@ -215,7 +215,7 @@ def register_content_fetcher():
                     )
                     self.instock_data = await self.page.evaluate(INSTOCK_DATA_JS)
                     self.content = await self.page.content()
-                    logger.debug(f"Camoufox > Scraped data in {time.time() - now:.2f}s")
+                    logger.debug(f"Camoucat > Scraped data in {time.time() - now:.2f}s")
                     self.screenshot = await capture_full_page_async(
                         page=self.page,
                         screenshot_format=self.screenshot_format,
@@ -235,14 +235,14 @@ def register_content_fetcher():
                     try:
                         await asyncio.wait_for(obj.close(), timeout=5.0)
                     except Exception as e:
-                        logger.warning(f"Camoufox > Error closing {label}: {e}")
+                        logger.warning(f"Camoucat > Error closing {label}: {e}")
                     finally:
                         setattr(self, attr, None)
             if self._playwright:
                 try:
                     await asyncio.wait_for(self._playwright.stop(), timeout=5.0)
                 except Exception as e:
-                    logger.warning(f"Camoufox > Error stopping Playwright: {e}")
+                    logger.warning(f"Camoucat > Error stopping Playwright: {e}")
                 finally:
                     self._playwright = None
             gc.collect()
@@ -255,11 +255,11 @@ def register_content_fetcher():
 
         def is_ready(self):
             try:
-                import camoufox  # noqa: F401
+                import camoucat  # noqa: F401
                 import playwright  # noqa: F401
                 return True
             except ImportError as e:
-                logger.error(f"Camoufox fetcher is not ready: {e}")
+                logger.error(f"Camoucat fetcher is not ready: {e}")
                 return False
 
     # changedetection.io only resolves fetcher names that start with html_
