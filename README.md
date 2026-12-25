@@ -52,11 +52,13 @@ services:
       - PLAYWRIGHT_SERVICE_WORKERS=block
 ```
 
-Then fetch the browser inside the container:
+Then install the Firefox libraries and the browser inside the container:
 
 ```bash
-docker compose exec changedetection camoucat fetch
+docker compose exec changedetection sh -c 'python -m playwright install-deps firefox && camoucat fetch'
 ```
+
+Both are lost when the container is recreated. Run the command again after that, or use the custom image.
 
 ### Option B — custom image
 
