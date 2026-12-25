@@ -1,4 +1,4 @@
-from changedetection_camofox.common import env_bool, proxy_url_to_dict
+from changedetection_camofox.common import camoufox_launch_kwargs, env_bool, proxy_url_to_dict
 
 
 def test_proxy_url_to_dict_splits_auth():
@@ -19,3 +19,8 @@ def test_env_bool(monkeypatch):
 def test_proxy_url_to_dict_decodes_credentials():
     proxy = proxy_url_to_dict("http://user:p%40ss%23word@example.com:823")
     assert proxy["password"] == "p@ss#word"
+
+
+def test_geoip_is_off_unless_enabled(monkeypatch):
+    monkeypatch.delenv("CAMOUFOX_GEOIP", raising=False)
+    assert camoufox_launch_kwargs()["geoip"] is False

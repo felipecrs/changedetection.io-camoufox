@@ -69,11 +69,11 @@ def camoufox_launch_kwargs(proxy: dict[str, str] | None = None) -> dict[str, Any
     kwargs: dict[str, Any] = {
         "headless": env_headless(),
         "humanize": env_number_or_bool("CAMOUFOX_HUMANIZE", False),
+        # always passed: left out, camoufox 0.5 looks up the IP of any proxy on its own
+        "geoip": env_bool("CAMOUFOX_GEOIP", False),
     }
     if proxy:
         kwargs["proxy"] = proxy
-    if env_bool("CAMOUFOX_GEOIP", False):
-        kwargs["geoip"] = True
     if env_bool("CAMOUFOX_BLOCK_IMAGES", False):
         kwargs["block_images"] = True
     if os.getenv("CAMOUFOX_OS"):
