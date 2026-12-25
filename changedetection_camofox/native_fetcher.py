@@ -128,6 +128,8 @@ def register_content_fetcher():
                     bypass_csp=True,
                     extra_http_headers=request_headers,
                     ignore_https_errors=True,
+                    # camoufox 0.5 opens pages without a viewport, changedetection's screenshots need one
+                    no_viewport=False,
                     service_workers=os.getenv("PLAYWRIGHT_SERVICE_WORKERS", "allow"),
                     user_agent=manage_user_agent(headers=request_headers),
                 )
