@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import os
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 
 
 def env_bool(name: str, default: bool = False) -> bool:
@@ -43,9 +43,9 @@ def proxy_url_to_dict(url: str | None) -> dict[str, str] | None:
     port = f":{parsed.port}" if parsed.port else ""
     proxy: dict[str, str] = {"server": f"{parsed.scheme}://{parsed.hostname}{port}"}
     if parsed.username:
-        proxy["username"] = parsed.username
+        proxy["username"] = unquote(parsed.username)
     if parsed.password:
-        proxy["password"] = parsed.password
+        proxy["password"] = unquote(parsed.password)
     return proxy
 
 

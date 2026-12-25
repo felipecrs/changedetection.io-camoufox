@@ -14,3 +14,8 @@ def test_env_bool(monkeypatch):
     assert env_bool("X", True) is False
     monkeypatch.setenv("X", "yes")
     assert env_bool("X", False) is True
+
+
+def test_proxy_url_to_dict_decodes_credentials():
+    proxy = proxy_url_to_dict("http://user:p%40ss%23word@example.com:823")
+    assert proxy["password"] == "p@ss#word"
