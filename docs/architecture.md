@@ -8,15 +8,9 @@
 
 3. **Native changedetection.io plugin using `camoufox` Python package** — recommended. It registers through changedetection.io's pluggy entry point and returns a normal Playwright Firefox page object. This keeps changedetection.io unchanged and preserves browser steps/custom JS/screenshot behavior.
 
-## Why `extra_browser_camoufox`, not `html_camoufox`?
+## Fetcher names start with `html_`
 
-changedetection.io's plugin hook documentation says content fetchers should start with `html_`, but the 0.55.3 OpenAPI schema for watch create/update only accepts:
-
-```text
-^(system|html_requests|html_webdriver|extra_browser_.+)$
-```
-
-A plugin named `html_camoufox` can show in the UI but API writes can be rejected before the application code sees the installed fetcher list. Registering the fetcher as `extra_browser_camoufox` avoids a source patch and still resolves to the plugin class because changedetection.io checks `hasattr(changedetectionio.content_fetchers, prefer_fetch_backend)` after its `extra_browser_` custom-browser lookup.
+changedetection.io 0.71.4 and newer only resolve fetcher names that start with `html_`, and since 0.70.1 its API accepts every installed fetcher. The `extra_browser_` prefix, which this plugin used to get past the hardcoded API pattern of 0.55.3, belongs to the custom browser endpoints added in Settings.
 
 ## Operational risks
 
@@ -33,5 +27,5 @@ This repository is designed to be published independently:
 - no changedetection.io source patches
 - pluggy entry points only
 - Docker examples instead of instance-specific config
-- `extra_browser_*` names for API compatibility
+- `html_*` fetcher names, as changedetection.io's plugin hook asks
 - no embedded secrets or proxy credentials

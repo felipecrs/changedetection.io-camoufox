@@ -1,4 +1,4 @@
-FROM ghcr.io/dgtlmoon/changedetection.io:0.55.3
+FROM ghcr.io/dgtlmoon/changedetection.io:0.71.5
 
 # Build with the local source checked out next to this Dockerfile context:
 #   docker build -f examples/Dockerfile -t changedetection-camoufox .

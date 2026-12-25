@@ -153,4 +153,4 @@ def register_content_fetcher():
                 logger.error(f"camofox-browser REST fetcher is not ready: {e}")
                 return False
 
-    return ("extra_browser_camofox_rest", fetcher)
+    return ("html_camofox_rest", fetcher)

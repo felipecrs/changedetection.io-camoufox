@@ -5,25 +5,25 @@
 It registers two fetch backends:
 
 ```text
-extra_browser_camoufox       Native Camoufox Python/Playwright fetcher; best compatibility.
-extra_browser_camofox_rest   Experimental adapter for a running jo-inc/camofox-browser REST server.
+html_camoufox       Native Camoufox Python/Playwright fetcher; best compatibility.
+html_camofox_rest   Experimental adapter for a running jo-inc/camofox-browser REST server.
 ```
 
-## Why the `extra_browser_` prefix?
+## Upgrading from the `extra_browser_` names
 
-changedetection.io 0.55.3 validates API `fetch_backend` values with a regex that accepts `system`, `html_requests`, `html_webdriver`, and `extra_browser_*`. A normal plugin name such as `html_camoufox` can appear in the UI but may be rejected by POST/PUT API calls. Using `extra_browser_camoufox` lets the plugin work through both the UI and API while still requiring **zero source changes** to changedetection.io.
+Earlier versions of this plugin registered `extra_browser_camoufox` and `extra_browser_camofox_rest`. Switch every watch and group set to one of them to `html_camoufox` or `html_camofox_rest`. Until you do, changedetection.io fetches such a watch with its plain HTTP client without reporting an error, and such a group reports that the fetch method doesn't exist.
 
 ## Recommended approach
 
-Use `extra_browser_camoufox`.
+Use `html_camoufox`.
 
 It launches Camoufox directly inside the changedetection.io container via the Python `camoufox` package. The returned objects are normal Playwright Firefox `browser/context/page` objects, so changedetection.io browser steps, screenshots, custom JS, visual selectors, and restock processors can reuse changedetection.io's existing Playwright-oriented internals.
 
-Use `extra_browser_camofox_rest` only when you already operate [`jo-inc/camofox-browser`](https://github.com/jo-inc/camofox-browser) and want a low-risk first smoke test. The REST adapter can fetch HTML and screenshots through `/tabs`, `/evaluate`, and `/screenshot`, but it does **not** yet implement changedetection.io browser steps.
+Use `html_camofox_rest` only when you already operate [`jo-inc/camofox-browser`](https://github.com/jo-inc/camofox-browser) and want a low-risk first smoke test. The REST adapter can fetch HTML and screenshots through `/tabs`, `/evaluate`, and `/screenshot`, but it does **not** yet implement changedetection.io browser steps.
 
 ## Requirements
 
-- changedetection.io 0.55.3 or newer, already installed/running.
+- changedetection.io [0.70.1](https://github.com/dgtlmoon/changedetection.io/releases/tag/0.70.1) or newer (the first release whose API accepts plugin fetchers), already installed/running.
 - Linux container/host dependencies required by Playwright Firefox/Camoufox.
 - Camoufox binaries fetched with `camoufox fetch` before production use.
 
@@ -36,7 +36,7 @@ The package intentionally does **not** declare `changedetection.io` as a depende
 ```yaml
 services:
   changedetection:
-    image: ghcr.io/dgtlmoon/changedetection.io:0.55.3
+    image: ghcr.io/dgtlmoon/changedetection.io:0.71.5
     environment:
       - EXTRA_PACKAGES=changedetection.io-camoufox[geoip]
       - CAMOUFOX_HEADLESS=true
@@ -65,7 +65,7 @@ API:
 curl -X PUT "$CHANGEDETECTION_BASE_URL/api/v1/watch/$WATCH_UUID" \
   -H "x-api-key: $CHANGEDETECTION_API_KEY" \
   -H "content-type: application/json" \
-  -d '{"fetch_backend":"extra_browser_camoufox"}'
+  -d '{"fetch_backend":"html_camoufox"}'
 ```
 
 ## Runtime environment
@@ -81,7 +81,7 @@ PLAYWRIGHT_SERVICE_WORKERS=block       recommended for deterministic monitoring
 WEBDRIVER_DELAY_BEFORE_CONTENT_READY=5 changedetection-compatible wait
 ```
 
-Proxy support reuses changedetection.io's `proxy_override` and `playwright_proxy_*` environment variables. Because changedetection.io 0.55.x skips passing per-watch proxies to `extra_browser_*` fetchers, the native fetcher also recovers the selected watch proxy from `/datastore/<watch_uuid>/watch.json` + `/datastore/proxies.json`.
+Proxy support reuses changedetection.io's `proxy_override` (the watch, group or system proxy) and `playwright_proxy_*` environment variables.
 
 For Camoufox IP/timezone/locale consistency, enable `CAMOUFOX_GEOIP=true` when using a residential proxy and the `camoufox[geoip]` extra.
 
