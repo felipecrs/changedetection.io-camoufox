@@ -65,7 +65,7 @@ All are optional environment variables.
 | `CAMOUCAT_GEOIP` | `false` | Match timezone, language and location to the public IP, the proxy's if there is one. Needs `[geoip]` |
 | `CAMOUCAT_OS` | any | Operating systems to pose as: `windows`, `macos`, `linux`, comma-separated |
 | `CAMOUCAT_BLOCK_IMAGES` | `false` | Don't load images |
-| `CAMOUCAT_CHECK_TIMEOUT` | `180` | Seconds before a check is given up. changedetection.io itself stops any check after 300 (`PROCESSOR_MAX_RUNTIME_SECONDS`) |
+| `CAMOUCAT_CHECK_TIMEOUT` | `180` | Seconds before a check is given up. changedetection.io itself stops any check after 300 seconds (`PROCESSOR_MAX_RUNTIME_SECONDS`) |
 | `CAMOUCAT_TELEMETRY` | `false` | Let Camoucat [report which anti-bot services the browser passes](https://github.com/CamouBrowser/camoucore/blob/main/python/core/src/telemetry.py). Camoucat turns this on by default, the plugin turns it off |
 
 Camoucat's `CAMOUCAT_EXECUTABLE_PATH` (your own browser build) works too.
