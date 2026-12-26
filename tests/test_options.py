@@ -26,14 +26,19 @@ def test_defaults_send_nothing_and_look_nothing_up():
     }
 
 
+def test_an_empty_variable_keeps_the_default(monkeypatch):
+    monkeypatch.setenv("CAMOUCAT_HEADLESS", "")
+    assert options.launch_options()["headless"] is True
+
+
 def test_variables(monkeypatch):
-    monkeypatch.setenv("CAMOUCAT_HEADLESS", "virtual")
+    monkeypatch.setenv("CAMOUCAT_HEADLESS", "false")
     monkeypatch.setenv("CAMOUCAT_HUMANIZE", "true")
     monkeypatch.setenv("CAMOUCAT_GEOIP", "1")
     monkeypatch.setenv("CAMOUCAT_BLOCK_IMAGES", "yes")
     monkeypatch.setenv("CAMOUCAT_OS", "windows, macos")
     launch = options.launch_options({"server": "http://proxy:1"})
-    assert launch["headless"] == "virtual"
+    assert launch["headless"] is False
     assert launch["humanize"] is True
     assert launch["geoip"] is True
     assert launch["block_images"] is True

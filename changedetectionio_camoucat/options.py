@@ -8,16 +8,13 @@ from typing import Any
 
 
 def env_bool(name: str, default: bool = False) -> bool:
-    raw = os.getenv(name)
-    if raw is None:
-        return default
-    return raw.strip().lower() not in {"", "0", "false", "no", "off"}
+    raw = os.getenv(name, "").strip().lower()
+    return raw not in {"0", "false", "no", "off"} if raw else default
 
 
 def launch_options(proxy: dict[str, str] | None = None) -> dict[str, Any]:
-    virtual = os.getenv("CAMOUCAT_HEADLESS", "").strip().lower() == "virtual"
     options: dict[str, Any] = {
-        "headless": "virtual" if virtual else env_bool("CAMOUCAT_HEADLESS", True),
+        "headless": env_bool("CAMOUCAT_HEADLESS", True),
         "humanize": env_bool("CAMOUCAT_HUMANIZE"),
         # always passed: left out, camoucat looks up the IP behind any proxy and sends telemetry
         "geoip": env_bool("CAMOUCAT_GEOIP"),

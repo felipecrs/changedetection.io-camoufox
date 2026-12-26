@@ -25,7 +25,6 @@ def fetcher_status_icon(fetcher_name):
         "filename": "camoucat.svg",
         "alt": "Camoucat",
         "title": "Fetched with Camoucat",
-        "style": "height: 1em;",
     }
 
 

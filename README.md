@@ -2,7 +2,7 @@
 
 A [changedetection.io](https://github.com/dgtlmoon/changedetection.io) plugin that fetches pages with [Camoucat](https://github.com/daijro/camoucat), the stealth Firefox [formerly called Camoufox](https://camoubrowser.com/blog/2026-12-08-camoufox-is-becoming-camoucat/), running inside the changedetection.io container.
 
-It adds one fetch method, **Camoucat - stealth Firefox** (`html_camoucat`), with screenshots, the Visual Selector, Browser Steps and custom JavaScript.
+It adds one fetch method, **Camoucat - stealth Firefox** (`html_camoucat`), with screenshots, the Visual Selector, Browser Steps and custom JavaScript. Camoucat runs your JavaScript apart from the page's own scripts: it can read and change the page, but not use the page's variables or functions.
 
 ## Requirements
 
@@ -44,18 +44,23 @@ Both are lost when the container is recreated. Run the command again after that.
 
 Edit a watch, open **Request** and choose **Camoucat - stealth Firefox** as the fetch method. A group can set it for all its watches. Through the API, set `"fetch_backend": "html_camoucat"`.
 
+### The live Browser Steps editor
+
+<!-- TODO: remove once https://github.com/dgtlmoon/changedetection.io/pull/4261 is released -->
+changedetection.io 0.71.5 loads the editor only when [`PLAYWRIGHT_DRIVER_URL` is set](https://github.com/dgtlmoon/changedetection.io/blob/0.71.5/changedetectionio/blueprint/ui/templates/edit.html#L53-L55). If you don't run a Chrome for it, set any value, for example `PLAYWRIGHT_DRIVER_URL=ws://unused`. Camoucat never connects to it. Saved steps run during checks either way.
+
 ## Settings
 
 All are optional environment variables.
 
 | Variable | Default | What it does |
 |---|---|---|
-| `CAMOUCAT_HEADLESS` | `true` | `false` shows a window, `virtual` runs one on a private Xvfb display |
+| `CAMOUCAT_HEADLESS` | `true` | `false` shows a window, which needs a display |
 | `CAMOUCAT_HUMANIZE` | `false` | Human-like mouse and keyboard input, for Browser Steps |
 | `CAMOUCAT_GEOIP` | `false` | Match timezone, language and location to the public IP, the proxy's if there is one. Needs `[geoip]` |
 | `CAMOUCAT_OS` | any | Operating systems to pose as: `windows`, `macos`, `linux`, comma-separated |
 | `CAMOUCAT_BLOCK_IMAGES` | `false` | Don't load images |
-| `CAMOUCAT_CHECK_TIMEOUT` | `180` | Seconds before a check is given up |
+| `CAMOUCAT_CHECK_TIMEOUT` | `180` | Seconds before a check is given up. changedetection.io itself stops any check after 300 (`PROCESSOR_MAX_RUNTIME_SECONDS`) |
 | `CAMOUCAT_TELEMETRY` | `false` | Let Camoucat [report which anti-bot services the browser passes](https://github.com/CamouBrowser/camoucore/blob/main/python/core/src/telemetry.py). Camoucat turns this on by default, the plugin turns it off |
 
 Camoucat's `CAMOUCAT_EXECUTABLE_PATH` (your own browser build) works too.
@@ -65,11 +70,11 @@ changedetection.io's own settings apply as they do to its browsers: the proxy of
 ## Development
 
 ```bash
-uv run --no-project --with pytest python -m pytest
+uv run --no-project --with pytest --with loguru python -m pytest
 uv run --no-project --with ruff ruff check .
 ```
 
-The unit tests cover the settings. The fetcher needs changedetection.io and a browser, so test it in the image from [`examples/Dockerfile`](examples/Dockerfile).
+The unit tests cover the settings and the resize workaround. The fetcher needs changedetection.io and a browser, so test it in the image from [`examples/Dockerfile`](examples/Dockerfile).
 
 ## Credits
 

@@ -1,6 +1,7 @@
 """changedetection.io's Playwright fetcher, running a local Camoucat instead of a remote Chrome."""
 
 import asyncio
+import gc
 import json
 import os
 
@@ -24,30 +25,9 @@ from changedetectionio.content_fetchers.playwright import fetcher as playwright_
 from loguru import logger
 
 from .options import launch_options, redact, without_credentials
+from .resize import give_up_on_lost_resizes
 
 CLOSE_TIMEOUT_SECONDS = 10
-# a resize takes well under a second, this only has to cover a busy machine
-RESIZE_TIMEOUT_SECONDS = 5
-
-
-# TODO: remove once Camoucat's wait for a resize has a timeout. The page does get resized, but now
-# and then set_viewport_size() never returns. No upstream issue yet, Camoucat's note on that wait:
-# https://github.com/CamouBrowser/camoucore/blob/282083a537bf7f8e60bb445c5600a55de5c7bd90/python/camoucat/src/utils.py#L911-L920
-def give_up_on_lost_resizes(page):
-    resize = page.set_viewport_size
-
-    async def set_viewport_size(size):
-        resizing = asyncio.ensure_future(resize(size))
-        done, _ = await asyncio.wait({resizing}, timeout=RESIZE_TIMEOUT_SECONDS)
-        if done:
-            resizing.result()
-        else:
-            logger.debug("Camoucat: the resize was not confirmed, continuing")
-            # it fails when the page closes, read that so asyncio doesn't report it
-            resizing.add_done_callback(lambda task: task.cancelled() or task.exception())
-
-    page.set_viewport_size = set_viewport_size
-    return page
 
 
 async def launch_camoucat(playwright, proxy):
@@ -59,7 +39,7 @@ async def launch_camoucat(playwright, proxy):
     except Exception as e:  # noqa: BLE001
         # the launcher's message can quote the proxy address, password included
         reason = redact(str(e).strip())[:500]
-        raise BrowserConnectError(msg=f"Camoucat could not be started: {reason}") from None
+        raise BrowserConnectError(f"Camoucat could not be started: {reason}") from None
 
     new_context = browser.new_context
 
@@ -103,9 +83,11 @@ class fetcher(playwright_fetcher):
         """The browser of a live Browser Steps or Visual Selector session."""
         from playwright.async_api import async_playwright
 
+        # the editor passes only the watch's proxy, checks also use the playwright_proxy_* variables
+        proxy = without_credentials(proxy) if proxy else cls().proxy
         playwright = await async_playwright().start()
         try:
-            return await launch_camoucat(playwright, without_credentials(proxy)), playwright
+            return await launch_camoucat(playwright, proxy), playwright
         except BaseException:
             await playwright.stop()
             raise
@@ -125,7 +107,7 @@ class fetcher(playwright_fetcher):
 
         self.delete_browser_steps_screenshots()
         self.watch_uuid = watch_uuid
-        limit = int(os.getenv("CAMOUCAT_CHECK_TIMEOUT", "180"))
+        limit = int(os.getenv("CAMOUCAT_CHECK_TIMEOUT") or 180)
 
         async with async_playwright() as playwright, self._har_record(watch_uuid) as har:
             browser = context = None
@@ -152,13 +134,14 @@ class fetcher(playwright_fetcher):
                     )
             except TimeoutError:
                 raise BrowserFetchTimedOut(
-                    msg=f"Camoucat did not finish the page in {limit} seconds."
+                    f"Camoucat did not finish the page in {limit} seconds."
                 ) from None
             finally:
                 self.page = None
                 # the context first, closing it writes the HAR
                 await close(context, "context")
                 await close(browser, "browser")
+                gc.collect()  # as after a core check: Playwright's objects refer to each other
 
     async def _screenshot(self):
         return await capture_full_page_async(
@@ -193,6 +176,7 @@ class fetcher(playwright_fetcher):
         response = await steps.action_goto_url(value=url)
         if response is None:
             raise EmptyReply(url=url, status_code=None)
+        self.headers = await response.all_headers()
 
         if self.webdriver_js_execute_code:
             try:
@@ -205,13 +189,18 @@ class fetcher(playwright_fetcher):
         extra_wait = int(os.getenv("WEBDRIVER_DELAY_BEFORE_CONTENT_READY", "5"))
         extra_wait += self.render_extract_delay
         await self.page.wait_for_timeout(extra_wait * 1000)
-        response = latest.get("response") or response
+        final = latest.get("response")
+        if final is not None and final is not response:
+            response = final
+            try:
+                self.headers = await response.all_headers()
+            except Exception as e:  # noqa: BLE001
+                logger.debug(f"Camoucat: could not read the headers of the final page: {e}")
         try:
             await self.page.wait_for_load_state("load", timeout=extra_wait * 1000)
-        except PlaywrightTimeout:
-            logger.debug("Camoucat: the page is still loading, continuing")
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"Camoucat: the page is still loading, continuing: {e}")
 
-        self.headers = await response.all_headers()
         self.status_code = response.status
         if self.navigation_wanted:
             await self.note_navigation(response)
