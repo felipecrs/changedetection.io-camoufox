@@ -1,11 +1,9 @@
 FROM ghcr.io/dgtlmoon/changedetection.io:0.71.5
 
-# Build with the local source checked out next to this Dockerfile context:
-#   docker build -f examples/Dockerfile -t changedetection-camoufox .
-COPY . /tmp/changedetection.io-camoufox
+# Build from the repository root:
+#   docker build -f examples/Dockerfile -t changedetection-camoucat .
+COPY . /tmp/plugin
 RUN python -m playwright install-deps firefox \
-    && pip install --no-cache-dir /tmp/changedetection.io-camoufox[geoip] \
+    && pip install --no-cache-dir "/tmp/plugin[geoip]" \
     && camoucat fetch \
-    && rm -rf /tmp/changedetection.io-camoufox
-
-ENV PLAYWRIGHT_SERVICE_WORKERS=block
+    && rm -rf /tmp/plugin

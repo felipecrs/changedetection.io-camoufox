@@ -1,101 +1,76 @@
-# changedetection.io-camoufox
+# <img src="changedetectionio_camoucat/static/camoucat.svg" alt="" width="28"> changedetection.io-camoucat
 
-`changedetection.io-camoufox` is a changedetection.io plugin that adds [Camoucat](https://github.com/daijro/camoucat)-backed fetchers without patching changedetection.io source. Camoucat is [the new name of Camoufox](https://camoubrowser.com/blog/2026-12-08-camoufox-is-becoming-camoucat/).
+A [changedetection.io](https://github.com/dgtlmoon/changedetection.io) plugin that fetches pages with [Camoucat](https://github.com/daijro/camoucat), the stealth Firefox [formerly called Camoufox](https://camoubrowser.com/blog/2026-12-08-camoufox-is-becoming-camoucat/), running inside the changedetection.io container.
 
-It registers two fetch backends:
-
-```text
-html_camoufox       Native Camoucat Python/Playwright fetcher; best compatibility.
-html_camofox_rest   Experimental adapter for a running jo-inc/camofox-browser REST server.
-```
-
-## Upgrading
-
-### From the `camoufox` package
-
-The plugin now uses the [`camoucat`](https://pypi.org/project/camoucat/) package, which needs Python 3.11 or newer. The fetcher is still called `html_camoufox`, so watches don't need to change, and the `CAMOUFOX_*` variables still work. When both names of a variable are set, `CAMOUCAT_*` wins.
-
-### From the `extra_browser_` names
-
-Earlier versions of this plugin registered `extra_browser_camoufox` and `extra_browser_camofox_rest`. Switch every watch and group set to one of them to `html_camoufox` or `html_camofox_rest`. Until you do, changedetection.io fetches such a watch with its plain HTTP client without reporting an error, and such a group reports that the fetch method doesn't exist.
-
-## Recommended approach
-
-Use `html_camoufox`.
-
-It launches Camoucat directly inside the changedetection.io container via the Python `camoucat` package. The returned objects are normal Playwright Firefox `browser/context/page` objects, so changedetection.io browser steps, screenshots, custom JS, visual selectors, and restock processors can reuse changedetection.io's existing Playwright-oriented internals.
-
-Use `html_camofox_rest` only when you already operate [`jo-inc/camofox-browser`](https://github.com/jo-inc/camofox-browser) and want a low-risk first smoke test. The REST adapter can fetch HTML and screenshots through `/tabs`, `/evaluate`, and `/screenshot`, but it does **not** yet implement changedetection.io browser steps.
+It adds one fetch method, **Camoucat - stealth Firefox** (`html_camoucat`), with screenshots, the Visual Selector, Browser Steps and custom JavaScript.
 
 ## Requirements
 
-- changedetection.io [0.70.1](https://github.com/dgtlmoon/changedetection.io/releases/tag/0.70.1) or newer (the first release whose API accepts plugin fetchers), already installed/running.
-- Python 3.11 or newer.
-- Linux container/host dependencies required by Playwright Firefox/Camoucat.
-- The Camoucat browser, fetched with `camoucat fetch` before production use.
+- changedetection.io [0.71.5](https://github.com/dgtlmoon/changedetection.io/releases/tag/0.71.5) or newer
+- Linux, with the [libraries Firefox needs](https://playwright.dev/python/docs/browsers#install-system-dependencies)
+- About 1.5 GB of disk for the browser
 
-The package intentionally does **not** declare `changedetection.io` as a dependency, because it is meant to be installed inside an existing changedetection.io image/runtime and should not cause pip to reinstall the host app.
+## Install
 
-## Install in Docker Compose
+### Custom image (recommended)
 
-### Option A — `EXTRA_PACKAGES` from GitHub
+The browser and its libraries are part of the image, so they survive a new container:
+
+```bash
+git clone https://github.com/felipecrs/changedetection.io-camoucat
+cd changedetection.io-camoucat
+docker compose -f examples/docker-compose.yml up -d --build
+```
+
+### `EXTRA_PACKAGES` on the official image
 
 ```yaml
 services:
   changedetection:
     image: ghcr.io/dgtlmoon/changedetection.io:0.71.5
     environment:
-      - EXTRA_PACKAGES=changedetection.io-camoufox[geoip]@https://github.com/felipecrs/changedetection.io-camoufox/archive/refs/heads/main.tar.gz
-      - CAMOUCAT_HEADLESS=true
-      - CAMOUCAT_HUMANIZE=false
-      - CAMOUCAT_GEOIP=false
-      - PLAYWRIGHT_SERVICE_WORKERS=block
+      - EXTRA_PACKAGES=changedetection.io-camoucat[geoip]@https://github.com/felipecrs/changedetection.io-camoucat/archive/refs/heads/main.tar.gz
 ```
 
-Then install the Firefox libraries and the browser inside the container:
+The official image lacks the Firefox libraries, so install them and the browser once the container is up:
 
 ```bash
 docker compose exec changedetection sh -c 'python -m playwright install-deps firefox && camoucat fetch'
 ```
 
-Both are lost when the container is recreated. Run the command again after that, or use the custom image.
+Both are lost when the container is recreated. Run the command again after that.
 
-### Option B — custom image
+## Use it
 
-See [`examples/Dockerfile`](examples/Dockerfile). This is better for production because browser binaries are fetched during image build rather than at first check.
+Edit a watch, open **Request** and choose **Camoucat - stealth Firefox** as the fetch method. A group can set it for all its watches. Through the API, set `"fetch_backend": "html_camoucat"`.
 
-## Select per watch
+## Settings
 
-UI: Watch → Edit → Fetch → choose **Camoucat - stealth Firefox (plugin)**.
+All are optional environment variables.
 
-API:
+| Variable | Default | What it does |
+|---|---|---|
+| `CAMOUCAT_HEADLESS` | `true` | `false` shows a window, `virtual` runs one on a private Xvfb display |
+| `CAMOUCAT_HUMANIZE` | `false` | Human-like mouse and keyboard input, for Browser Steps |
+| `CAMOUCAT_GEOIP` | `false` | Match timezone, language and location to the public IP, the proxy's if there is one. Needs `[geoip]` |
+| `CAMOUCAT_OS` | any | Operating systems to pose as: `windows`, `macos`, `linux`, comma-separated |
+| `CAMOUCAT_BLOCK_IMAGES` | `false` | Don't load images |
+| `CAMOUCAT_CHECK_TIMEOUT` | `180` | Seconds before a check is given up |
+| `CAMOUCAT_TELEMETRY` | `false` | Let Camoucat [report which anti-bot services the browser passes](https://github.com/CamouBrowser/camoucore/blob/main/python/core/src/telemetry.py). Camoucat turns this on by default, the plugin turns it off |
+
+Camoucat's `CAMOUCAT_EXECUTABLE_PATH` (your own browser build) works too.
+
+changedetection.io's own settings apply as they do to its browsers: the proxy of a watch or group, `playwright_proxy_server`, `playwright_proxy_username` and `playwright_proxy_password`, `PLAYWRIGHT_SERVICE_WORKERS`, `WEBDRIVER_DELAY_BEFORE_CONTENT_READY` and `SCREENSHOT_MAX_HEIGHT`.
+
+## Development
 
 ```bash
-curl -X PUT "$CHANGEDETECTION_BASE_URL/api/v1/watch/$WATCH_UUID" \
-  -H "x-api-key: $CHANGEDETECTION_API_KEY" \
-  -H "content-type: application/json" \
-  -d '{"fetch_backend":"html_camoufox"}'
+uv run --no-project --with pytest python -m pytest
+uv run --no-project --with ruff ruff check .
 ```
 
-## Runtime environment
+The unit tests cover the settings. The fetcher needs changedetection.io and a browser, so test it in the image from [`examples/Dockerfile`](examples/Dockerfile).
 
-```text
-CAMOUCAT_HEADLESS=true|false|virtual   default true
-CAMOUCAT_HUMANIZE=true|false|1.5       default false
-CAMOUCAT_GEOIP=true|false              default false; requires camoucat[geoip]
-CAMOUCAT_BLOCK_IMAGES=true|false       default false
-CAMOUCAT_OS=windows,macos,linux        optional fingerprint OS pool
-CAMOUCAT_EXECUTABLE=/path/to/camoucat  optional externally managed Camoucat bundle
-PLAYWRIGHT_SERVICE_WORKERS=block       recommended for deterministic monitoring
-WEBDRIVER_DELAY_BEFORE_CONTENT_READY=5 changedetection-compatible wait
-```
+## Credits
 
-Proxy support reuses changedetection.io's `proxy_override` (the watch, group or system proxy) and `playwright_proxy_*` environment variables.
-
-For Camoucat IP/timezone/locale consistency, enable `CAMOUCAT_GEOIP=true` when using a residential proxy and the `camoucat[geoip]` extra.
-
-## Current status
-
-Alpha. The native fetcher is the target production path. The REST fetcher is intentionally narrower and exists to prove integration with an already-running `camofox-browser` service.
-
-See [`docs/architecture.md`](docs/architecture.md) for the design trade-offs and known risks.
+Forked from [alexferrari88/changedetection.io-camoufox](https://github.com/alexferrari88/changedetection.io-camoufox). [MIT license](LICENSE).

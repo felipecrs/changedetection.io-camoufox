@@ -7,8 +7,3 @@ services:
       - "5000:5000"
     volumes:
       - ./datastore:/datastore
-    environment:
-      - CAMOUCAT_HEADLESS=true
-      - CAMOUCAT_HUMANIZE=false
-      - CAMOUCAT_GEOIP=false
-      - PLAYWRIGHT_SERVICE_WORKERS=block
