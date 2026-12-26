@@ -45,7 +45,7 @@ services:
   changedetection:
     image: ghcr.io/dgtlmoon/changedetection.io:0.71.5
     environment:
-      - EXTRA_PACKAGES=changedetection.io-camoufox[geoip]@https://github.com/felipecrs/changedetection.io-camoufox/archive/refs/heads/fix/html-fetcher-names.tar.gz
+      - EXTRA_PACKAGES=changedetection.io-camoufox[geoip]@https://github.com/felipecrs/changedetection.io-camoufox/archive/refs/heads/main.tar.gz
       - CAMOUCAT_HEADLESS=true
       - CAMOUCAT_HUMANIZE=false
       - CAMOUCAT_GEOIP=false
