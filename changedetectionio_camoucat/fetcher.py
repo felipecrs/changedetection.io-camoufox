@@ -28,6 +28,9 @@ from .options import launch_options, redact, without_credentials
 from .resize import give_up_on_lost_resizes
 
 CLOSE_TIMEOUT_SECONDS = 10
+# the Add Watch preview gives 30 seconds, counted from when the browser is up: room for a slow page
+SESSION_GRACE_SECONDS = 30
+closing = set()  # asyncio itself only keeps a weak reference to a task
 
 
 async def launch_camoucat(playwright, proxy):
@@ -68,6 +71,27 @@ async def close(thing, what):
             logger.warning(f"Camoucat: could not close the {what}: {type(e).__name__} {e}")
 
 
+def close_forgotten(browser, playwright, seconds):
+    """Close an editor's browser after this long, in case nobody else does.
+
+    A remote Chrome drops a forgotten session by itself, a local browser has to be told.
+    """
+
+    async def close_both():
+        await close(browser, "browser")
+        try:
+            await asyncio.wait_for(playwright.stop(), timeout=CLOSE_TIMEOUT_SECONDS)
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"Camoucat: could not stop Playwright: {type(e).__name__} {e}")
+
+    def start():
+        task = asyncio.ensure_future(close_both())
+        closing.add(task)
+        task.add_done_callback(closing.discard)
+
+    asyncio.get_running_loop().call_later(seconds, start)
+
+
 # TODO: keep only _get_browser() once https://github.com/dgtlmoon/changedetection.io/pull/4261
 # is released: it adds that hook, and run() below, a copy of the core one, can go.
 class fetcher(playwright_fetcher):
@@ -79,7 +103,7 @@ class fetcher(playwright_fetcher):
         self.proxy = without_credentials(self.proxy)
 
     @classmethod
-    async def get_browsersteps_browser(cls, proxy=None, **kwargs):
+    async def get_browsersteps_browser(cls, proxy=None, keepalive_ms=None, **kwargs):
         """The browser of a live Browser Steps or Visual Selector session."""
         from playwright.async_api import async_playwright
 
@@ -87,10 +111,13 @@ class fetcher(playwright_fetcher):
         proxy = without_credentials(proxy) if proxy else cls().proxy
         playwright = await async_playwright().start()
         try:
-            return await launch_camoucat(playwright, proxy), playwright
+            browser = await launch_camoucat(playwright, proxy)
         except BaseException:
             await playwright.stop()
             raise
+        if keepalive_ms:
+            close_forgotten(browser, playwright, keepalive_ms / 1000 + SESSION_GRACE_SECONDS)
+        return browser, playwright
 
     async def run(
         self,

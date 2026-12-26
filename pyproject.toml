@@ -25,7 +25,7 @@ dependencies = ["camoucat>=0.5.12"]
 geoip = ["camoucat[geoip]>=0.5.12"]
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.6"]
+dev = ["loguru", "pytest>=8", "ruff>=0.6"]
 
 [project.entry-points.changedetectionio]
 camoucat = "changedetectionio_camoucat"

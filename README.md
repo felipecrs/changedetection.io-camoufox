@@ -44,10 +44,15 @@ Both are lost when the container is recreated. Run the command again after that.
 
 Edit a watch, open **Request** and choose **Camoucat - stealth Firefox** as the fetch method. A group can set it for all its watches. Through the API, set `"fetch_backend": "html_camoucat"`.
 
+### Request settings the edit page hides
+
+<!-- TODO: remove once the edit page shows these for plugin fetch methods -->
+changedetection.io 0.71.5 shows several settings [only for its own two fetch methods](https://github.com/dgtlmoon/changedetection.io/blob/0.71.5/changedetectionio/blueprint/ui/templates/edit.html#L208-L279): custom JavaScript, the extra wait, custom headers and ignoring status codes. To set them on a Camoucat watch, choose Chrome, fill them in, switch back to Camoucat and save.
+
 ### The live Browser Steps editor
 
 <!-- TODO: remove once https://github.com/dgtlmoon/changedetection.io/pull/4261 is released -->
-changedetection.io 0.71.5 loads the editor only when [`PLAYWRIGHT_DRIVER_URL` is set](https://github.com/dgtlmoon/changedetection.io/blob/0.71.5/changedetectionio/blueprint/ui/templates/edit.html#L53-L55). If you don't run a Chrome for it, set any value, for example `PLAYWRIGHT_DRIVER_URL=ws://unused`. Camoucat never connects to it. Saved steps run during checks either way.
+changedetection.io 0.71.5 loads the editor only when [`PLAYWRIGHT_DRIVER_URL` is set](https://github.com/dgtlmoon/changedetection.io/blob/0.71.5/changedetectionio/blueprint/ui/templates/edit.html#L53-L55). If you don't run a Chrome for it, set any value, for example `PLAYWRIGHT_DRIVER_URL=ws://unused`. Camoucat never connects to it. Don't do this if your Chrome is Selenium (`WEBDRIVER_URL`): the variable switches Chrome to Playwright. Saved steps run during checks either way.
 
 ## Settings
 
